@@ -42,6 +42,9 @@ jobs:
       JWT_SECRET_KEY: "ci-only-test-key-not-for-production-2027"
       JWT_ALGORITHM: HS256
       JWT_EXPIRE_MINUTES: 720
+      # Rate limiting
+      LOGIN_RATE_LIMIT_MAX: 10
+      LOGIN_RATE_LIMIT_WINDOW_SEC: 300
 
     # Temporary SQL Server instance
     services:
@@ -131,9 +134,21 @@ jobs:
           print("Database seeding completed.")
           PY
 
-      # Step 12: Execute automated tests
       - name: Run automated tests
-        run: python -m pytest tests/ -v
+        run: |
+          mkdir -p test-results
+
+          python -m pytest tests/ -v \
+            --junitxml=test-results/pytest.xml
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
 
       # Step 13: Verify schema consistency
       - name: Verify Alembic schema
