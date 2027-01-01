@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data (NEVER commit live patient data or uploads!)
+data/
+*.db
+*.sqlite3
+*.bak
+
+# IDE / OS
+.qodo/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
