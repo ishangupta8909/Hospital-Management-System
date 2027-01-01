@@ -1,16 +1,49 @@
 from __future__ import annotations
 
+from pathlib import Path
+from urllib.parse import quote_plus
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore"
+        env_file=Path(__file__).resolve().parents[3] / ".env",
+        extra="ignore",
     )
 
+    # Application configuration
     app_env: str = "development"
     app_name: str = "Prinston Plainsboro Hospital HMS"
-    cors_origins: str = "http://localhost:5173,http://localhost:8080,http://localhost"
+
+    cors_origins: str = (
+        "http://localhost:5173,"
+        "http://localhost:8080,"
+        "http://localhost"
+    )
+
+    # Database configuration
+    db_host: str = "localhost"
+    db_port: int = 1433
+    db_name: str = "hms_db"
+    db_user: str = "sa"
+    sa_password: str
+
+    db_driver: str = "ODBC Driver 18 for SQL Server"
+    db_trust_server_certificate: str = "yes"
+    
+    # Clinic defaults
+    clinic_name: str = "Prinston Plainsboro Hospital"
+    clinic_address: str = "123 Health Avenue, Main Road"
+    clinic_phone: str = "+91 98765 43210"
+    clinic_email: str = "reception@prinstonplainsboro.example"
+    clinic_reg_no: str = "REG/2026/001"
+
+    clinic_id_prefix: str = "CLN"
+    admission_id_prefix: str = "ADM"
+
+    initial_staff_password: str
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -19,6 +52,24 @@ class Settings(BaseSettings):
             for o in self.cors_origins.split(",")
             if o.strip()
         ]
+
+    @property
+    def resolved_database_url(self) -> str:
+        odbc = (
+            f"DRIVER={{{self.db_driver}}};"
+            f"SERVER={self.db_host},{self.db_port};"
+            f"DATABASE={self.db_name};"
+            f"UID={self.db_user};"
+            f"PWD={self.sa_password};"
+            f"TrustServerCertificate="
+            f"{self.db_trust_server_certificate};"
+            "Encrypt=yes;"
+        )
+
+        return (
+            "mssql+pyodbc:///?odbc_connect="
+            f"{quote_plus(odbc)}"
+        )
 
 
 settings = Settings()
