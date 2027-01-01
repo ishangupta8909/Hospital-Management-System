@@ -17,6 +17,7 @@ from app.core.database import get_db
 
 from app.core.security import (
     create_staff_token,
+    hash_password,
     rate_limiter,
     verify_password,
 )
@@ -25,6 +26,7 @@ from app.models.models import AppSetting
 
 from app.schemas.schemas import (
     AuthStatusResponse,
+    ChangePasswordRequest,
     LoginRequest,
 )
 
@@ -143,3 +145,42 @@ def me(
         role="staff",
         clinic_name=setting.clinic_name,
     )
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    _: dict = Depends(require_staff),
+    db: Session = Depends(get_db),
+    setting: AppSetting = Depends(get_app_setting),
+):
+
+    if not verify_password(
+        payload.current_password,
+        setting.staff_password_hash,
+    ):
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    setting.staff_password_hash = hash_password(
+        payload.new_password
+    )
+
+    log_audit(
+        db,
+        action="CHANGE_PASSWORD",
+        entity_type="auth",
+        details="Staff password updated",
+        request=request,
+    )
+
+    db.commit()
+
+    return {
+        "ok": True,
+        "message": "Staff password updated successfully.",
+    }
