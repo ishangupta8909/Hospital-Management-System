@@ -29,6 +29,8 @@ jobs:
     # Application environment variables
     env:
       APP_ENV: test
+      COOKIE_NAME: hms_session
+      COOKIE_SECURE: "false"
       DB_HOST: localhost
       DB_PORT: 1433
       DB_NAME: hms_test_db
@@ -37,6 +39,9 @@ jobs:
       DB_DRIVER: "ODBC Driver 18 for SQL Server"
       DB_TRUST_SERVER_CERTIFICATE: "yes"
       INITIAL_STAFF_PASSWORD: "CiOnly!Staff2027"
+      JWT_SECRET_KEY: "ci-only-test-key-not-for-production-2027"
+      JWT_ALGORITHM: HS256
+      JWT_EXPIRE_MINUTES: 720
 
     # Temporary SQL Server instance
     services:
