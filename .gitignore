@@ -12,7 +12,11 @@ venv/
 node_modules/
 frontend/dist/
 frontend/.vite/
+*.tsbuildinfo
 *.local
+
+# Frontend test coverage
+coverage/
 
 # Environment & Secrets
 .env
