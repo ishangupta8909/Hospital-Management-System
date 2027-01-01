@@ -32,6 +32,18 @@ class Settings(BaseSettings):
 
     db_driver: str = "ODBC Driver 18 for SQL Server"
     db_trust_server_certificate: str = "yes"
+    
+    # Clinic defaults
+    clinic_name: str = "Prinston Plainsboro Hospital"
+    clinic_address: str = "123 Health Avenue, Main Road"
+    clinic_phone: str = "+91 98765 43210"
+    clinic_email: str = "reception@prinstonplainsboro.example"
+    clinic_reg_no: str = "REG/2026/001"
+
+    clinic_id_prefix: str = "CLN"
+    admission_id_prefix: str = "ADM"
+
+    initial_staff_password: str
 
     @property
     def cors_origin_list(self) -> list[str]:
