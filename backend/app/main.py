@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+from app.api import auth
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -105,3 +105,5 @@ def health_check():
                 "database": "disconnected",
             },
         )
+
+app.include_router(auth.router)
