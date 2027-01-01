@@ -1,56 +1,65 @@
 name: Continuous Delivery
 
 on:
-  workflow_run:
-    workflows:
-      - Continuous Integration
-    types:
-      - completed
-    branches:
-      - develop
-      - main
+    workflow_run:
+        workflows:
+            - Continuous Integration
+        types:
+            - completed
+        branches:
+            - develop
+            - main
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  package-backend:
-    name: Package Backend Application
+    package-backend:
+        name: Package Backend Application
 
-    if: >
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+        if: >
+            github.event.workflow_run.conclusion == 'success' &&
+            github.event.workflow_run.event == 'push'
 
-    runs-on: ubuntu-latest
+        runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout validated source code
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+        steps:
+            - name: Checkout validated source code
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Set build version
-        id: version
-        run: |
-          echo "version=0.1.0-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+            - name: Set build version
+              id: version
+              run: |
+                  echo "version=0.1.0-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Create build directory
-        run: mkdir -p build
+            - name: Create build directory
+              run: mkdir -p build
 
-      - name: Package backend application
-        run: |
-          tar -czf build/hms-backend-${{ steps.version.outputs.version }}.tar.gz \
-            -C backend app requirements.txt
+            - name: Package backend application
+              run: |
+                  tar \
+                  --exclude='__pycache__' \
+                  --exclude='*.pyc' \
+                  -czf build/hms-backend-${{ steps.version.outputs.version }}.tar.gz \
+                  -C backend \
+                  app \
+                  alembic \
+                  alembic.ini \
+                  start.py \
+                  requirements.txt \
+                  .env.example
 
-      - name: Generate artifact checksum
-        run: |
-          cd build
-          sha256sum *.tar.gz > SHA256SUMS
+            - name: Generate artifact checksum
+              run: |
+                  cd build
+                  sha256sum *.tar.gz > SHA256SUMS
 
-      - name: Upload backend artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hms-backend-${{ steps.version.outputs.version }}
-          path: build/
-          retention-days: 14
-          if-no-files-found: error
+            - name: Upload backend artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: hms-backend-${{ steps.version.outputs.version }}
+                  path: build/
+                  retention-days: 14
+                  if-no-files-found: error
