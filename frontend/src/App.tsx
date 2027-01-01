@@ -1,9 +1,34 @@
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
+
+import { LandingPage } from './pages/LandingPage';
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-3xl font-bold text-slate-900">
-        Hospital Management System
-      </h1>
-    </main>
+    <Routes>
+
+      <Route path="/" element={<LandingPage />} />
+
+      <Route
+        path="/staff"
+        element={
+          <main className="mx-auto max-w-xl p-8">
+            <h1 className="text-2xl font-bold">
+              Staff Portal
+            </h1>
+
+            <p className="mt-2 text-slate-600">
+              Staff portal setup is in progress.
+            </p>
+
+            <Link to="/" className="btn-secondary mt-4">
+              Return Home
+            </Link>
+          </main>
+        }
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+
+    </Routes>
   );
 }
