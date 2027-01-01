@@ -1,3 +1,7 @@
+import threading
+import time
+from collections import defaultdict, deque
+
 from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import bcrypt
@@ -83,3 +87,51 @@ def decode_staff_token(token: str) -> dict:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required.",
         ) from exc
+        
+class SlidingWindowRateLimiter:
+    """
+    Thread-safe in-memory sliding window rate limiter
+    for v1 single-container deployment.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def check(
+        self,
+        key: str,
+        max_requests: int,
+        window_seconds: int,
+    ) -> None:
+
+        now = time.monotonic()
+        cutoff = now - window_seconds
+
+        with self._lock:
+
+            dq = self._hits[key]
+
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+
+            if len(dq) >= max_requests:
+
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=(
+                        "Too many requests. "
+                        "Please wait a few minutes and try again."
+                    ),
+                )
+
+            dq.append(now)
+
+    def reset(self) -> None:
+
+        with self._lock:
+            self._hits.clear()
+
+
+rate_limiter = SlidingWindowRateLimiter()

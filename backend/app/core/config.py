@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     clinic_id_prefix: str = "CLN"
     admission_id_prefix: str = "ADM"
 
+    # Authentication rate limits
+    login_rate_limit_max: int = 10
+    login_rate_limit_window_sec: int = 300
 
     @property
     def cors_origin_list(self) -> list[str]:
