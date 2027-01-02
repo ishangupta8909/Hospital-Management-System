@@ -57,6 +57,41 @@ Authenticated staff can open **Wards & Beds** at `/staff/wards` to
 
 The API requires staff authentication and rejects duplicate bed labels within the same room and ward. The audit log records each new ward (`WARD_CREATED`) and bed (`BED_CREATED`).
 
+## Public Patient Admission
+
+The hospital management system provides a public
+self-service admission portal for patients and guardians.
+
+### Features
+
+- Multi-step patient registration form
+- Emergency contact information
+- Medical history collection
+- Preferred doctor and ward selection
+- Versioned patient consent
+- Automatic UHID and admission reference generation
+- Pending admission tracking
+- Admission audit logging
+- Shared kiosk confirmation reset
+
+### Public API Endpoints
+
+| Method | Endpoint |
+|--------|----------|
+| GET | /api/public/metadata |
+| POST | /api/public/admissions |
+
+### Admission Workflow
+
+1. Patient completes the public admission form.
+2. Backend validates patient information and consent.
+3. Patient and admission records are created.
+4. An admission receipt is generated.
+5. Admission remains Pending until staff approval.
+
+Doctor and bed allocation are handled by reception staff
+in the subsequent admission management workflow.
+
 ## Quick Start (Recommended: Docker Compose with MS SQL Server)
 
 1. Copy `.env.example` to `.env` and update **all** passwords & `JWT_SECRET_KEY`:

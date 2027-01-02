@@ -1,4 +1,4 @@
-import { ShieldCheck } from 'lucide-react';
+import { ClipboardList, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export function LandingPage() {
@@ -25,7 +25,33 @@ export function LandingPage() {
           Prinston Plainsboro Hospital
         </p>
 
-        <div className="mx-auto mt-10 max-w-md">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2">
+
+          <Link
+            to="/admit"
+            className="card group flex flex-col items-start
+              p-7 text-left transition hover:-translate-y-0.5
+              hover:border-brand-600 hover:shadow-md"
+          >
+            <div className="rounded-xl bg-brand-50
+              p-3 text-brand-700">
+              <ClipboardList className="h-6 w-6" />
+            </div>
+
+            <h2 className="mt-4 text-lg font-bold text-slate-900">
+              Patient Admission
+            </h2>
+
+            <p className="mt-1.5 text-sm text-slate-600">
+              Complete your hospital admission form.
+            </p>
+
+            <span className="mt-5 text-sm font-semibold
+              text-brand-700 group-hover:underline">
+              Start Admission →
+            </span>
+
+          </Link>
 
           <Link
             to="/staff"

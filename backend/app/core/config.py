@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     # Authentication rate limits
     login_rate_limit_max: int = 10
     login_rate_limit_window_sec: int = 300
+    
+    # Public admission rate limits
+    public_admit_rate_limit_max: int = 20
+    public_admit_rate_limit_window_sec: int = 300
 
     @property
     def cors_origin_list(self) -> list[str]:

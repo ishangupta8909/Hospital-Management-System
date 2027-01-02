@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-
 import {
   Navigate,
   Route,
   Routes,
 } from 'react-router-dom';
-
 import { ApiError, api } from './api/client';
 import { Layout } from './components/Layout';
-
+import { AdmitPage } from './pages/AdmitPage';
 import { LandingPage } from './pages/LandingPage';
 import { StaffLoginPage } from './pages/StaffLoginPages';
 import { StaffHomePage } from './pages/StaffHomePage';
@@ -134,6 +132,8 @@ export default function App() {
         path="/"
         element={<LandingPage />}
       />
+
+      <Route path="/admit" element={<AdmitPage />} />
 
 
       {/* Staff login */}

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from datetime import datetime
 from typing import Literal, Self
 
 from pydantic import (
@@ -300,7 +301,6 @@ class DoctorStatusUpdate(BaseModel):
 
     status: DoctorStatus
 
-
 # --- Wards & Beds ---
 
 class BedOut(BaseModel):
@@ -375,3 +375,45 @@ class BedCreate(BaseModel):
         min_length=1,
         max_length=40,
     )
+
+# --- Public Admission ---
+
+class PublicDoctorOut(BaseModel):
+    id: int
+    full_name: str
+    specialization: str
+    qualification: str
+    department_id: int
+    department_name: str
+    status: str
+    consultation_fee: Decimal | None
+    schedules: list[DoctorScheduleOut]
+
+
+class PublicWardOut(BaseModel):
+    id: int
+    name: str
+    ward_type: str
+    floor: str
+    daily_rate: Decimal | None
+    available_beds: int
+
+
+class PublicMetadataOut(BaseModel):
+    clinic_name: str
+    clinic_address: str
+    clinic_phone: str
+    clinic_email: str
+    consent_text: str
+    consent_version: str
+    doctors: list[PublicDoctorOut]
+    wards: list[PublicWardOut]
+
+
+class PublicAdmissionReceiptOut(BaseModel):
+    admission_no: str
+    uhid: str
+    patient_name: str
+    status: str
+    submitted_at: datetime
+    message: str
