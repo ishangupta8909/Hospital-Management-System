@@ -5,9 +5,11 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.core.config import settings
 from app.core.security import rate_limiter
+from app.main import app
 
 
 @pytest.fixture(autouse=True)
@@ -15,6 +17,12 @@ def reset_rate_limits():
     rate_limiter.reset()
     yield
     rate_limiter.reset()
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture
