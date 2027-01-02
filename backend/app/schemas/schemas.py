@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from datetime import datetime
 from typing import Literal, Self
 
 from pydantic import (
@@ -407,3 +408,12 @@ class PublicMetadataOut(BaseModel):
     consent_version: str
     doctors: list[PublicDoctorOut]
     wards: list[PublicWardOut]
+
+
+class PublicAdmissionReceiptOut(BaseModel):
+    admission_no: str
+    uhid: str
+    patient_name: str
+    status: str
+    submitted_at: datetime
+    message: str
