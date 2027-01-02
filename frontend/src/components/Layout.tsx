@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LogOut,
   Stethoscope,
+  BedDouble,
 } from 'lucide-react';
 
 import {
@@ -113,6 +114,21 @@ export function Layout({
           >
             <Stethoscope className="h-5 w-5" />
             Doctors &amp; Schedules
+          </NavLink>
+
+          <NavLink
+            to="/staff/wards"
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg
+              px-3 py-2.5 text-sm font-medium ${
+                isActive
+                  ? 'bg-white/15 text-white'
+                  : 'text-slate-300 hover:bg-white/10'
+              }`
+            }
+          >
+            <BedDouble className="h-5 w-5" />
+            Wards &amp; Beds
           </NavLink>
 
           <Link
