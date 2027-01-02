@@ -1,5 +1,5 @@
 from __future__ import annotations
-from app.api import auth, doctors, wards, public,admissions
+from app.api import auth, doctors, wards, public,admissions, dashboard
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -111,3 +111,4 @@ app.include_router(doctors.router)
 app.include_router(wards.router)
 app.include_router(public.router)
 app.include_router(admissions.router)
+app.include_router(dashboard.router)
