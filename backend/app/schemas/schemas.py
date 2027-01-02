@@ -299,3 +299,62 @@ class DoctorUpdate(BaseModel):
 class DoctorStatusUpdate(BaseModel):
 
     status: DoctorStatus
+
+
+# --- Wards & Beds ---
+
+class BedOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ward_id: int
+    ward_name: str = ""
+    room_no: str
+    bed_label: str
+    status: str
+    is_active: bool
+
+    current_admission_id: int | None = None
+    current_patient_name: str | None = None
+
+
+class WardCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(
+        ...,
+        min_length=2,
+        max_length=120,
+    )
+
+    ward_type: str = Field(
+        default="General",
+        min_length=1,
+        max_length=60,
+    )
+
+    floor: str = Field(
+        default="Ground",
+        min_length=1,
+        max_length=40,
+    )
+
+    daily_rate: Decimal | None = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+
+
+class WardOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    ward_type: str
+    floor: str
+    daily_rate: Decimal | None
+    is_active: bool
+
+    beds: list[BedOut] = Field(default_factory=list)
