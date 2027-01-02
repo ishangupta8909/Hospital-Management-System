@@ -29,6 +29,22 @@ const staffSession = {
 
 
 function renderApp(path: string) {
+  vi.spyOn(api, 'getDashboard').mockResolvedValue({
+    patients_total: 0,
+    doctors_available: 0,
+    doctors_total: 0,
+    beds_available: 0,
+    beds_occupied: 0,
+    beds_total: 0,
+    bed_occupancy_pct: 0,
+    pending_admissions: 0,
+    currently_admitted: 0,
+    temporarily_out: 0,
+    today_checkins: 0,
+    pending_preview: [],
+    available_doctors: [],
+    recent_movements: [],
+  });
 
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -107,7 +123,7 @@ describe('Hospital Management System authentication', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Staff Home',
+        name: 'Hospital Overview',
       }),
     ).toBeTruthy();
 
@@ -158,7 +174,7 @@ describe('Hospital Management System authentication', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'Staff Home',
+        name: 'Hospital Overview',
       }),
     ).toBeTruthy();
   });
