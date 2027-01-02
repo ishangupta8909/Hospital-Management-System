@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 import threading
 import time
 from collections import defaultdict, deque
 
-from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import bcrypt
 import jwt
