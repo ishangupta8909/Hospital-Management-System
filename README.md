@@ -47,6 +47,16 @@ Doctor Management: `/staff/doctors`
 | PUT | /api/doctors/{doctor_id} |
 | PATCH | /api/doctors/{doctor_id}/status |
 
+## Ward and Bed Management
+
+Authenticated staff can open **Wards & Beds** at `/staff/wards` to
+
+- Record each ward’s name, type, and optional daily rate.
+- Register beds in a ward by room number and bed label.
+- See which beds are available or occupied and how many beds are available in each ward.
+
+The API requires staff authentication and rejects duplicate bed labels within the same room and ward. The audit log records each new ward (`WARD_CREATED`) and bed (`BED_CREATED`).
+
 ## Quick Start (Recommended: Docker Compose with MS SQL Server)
 
 1. Copy `.env.example` to `.env` and update **all** passwords & `JWT_SECRET_KEY`:
