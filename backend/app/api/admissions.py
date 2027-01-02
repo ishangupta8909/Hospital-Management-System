@@ -34,6 +34,7 @@ from app.schemas.schemas import (
     ApproveAdmissionRequest,
     MovementOut,
     PatientOut,
+    RejectAdmissionRequest
 )
 
 from app.services.audit import log_audit
@@ -498,6 +499,84 @@ def approve_admission(
         )
 
         # 7. Commit the entire transaction
+
+        db.commit()
+
+        return response
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.post(
+    "/{admission_id}/reject",
+    response_model=AdmissionDetailOut,
+)
+def reject_admission(
+    admission_id: int,
+    payload: RejectAdmissionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+
+    reason = payload.reason.strip()
+
+    if len(reason) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="A valid rejection reason is required.",
+        )
+
+    try:
+        admission = _require_pending_admission(
+            db,
+            admission_id,
+        )
+
+        now = datetime.now(
+            timezone.utc
+        ).replace(tzinfo=None)
+
+        # Update admission only if still Pending
+
+        _transition_pending_admission(
+            db,
+            admission_id,
+            status="Rejected",
+            staff_notes=reason,
+        )
+
+        # Record rejection event
+
+        db.add(
+            PatientMovement(
+                admission_id=admission_id,
+                event_type="Rejected",
+                event_time=now,
+                notes=reason,
+            )
+        )
+
+        # Record audit activity
+
+        log_audit(
+            db,
+            action="REJECT_ADMISSION",
+            entity_type="admission",
+            entity_id=admission.admission_no,
+            details="Admission request rejected.",
+            request=request,
+        )
+
+        db.flush()
+
+        response = _serialize_detail(
+            _load_admission(
+                db,
+                admission_id,
+            )
+        )
 
         db.commit()
 
