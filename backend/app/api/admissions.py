@@ -32,10 +32,11 @@ from app.schemas.schemas import (
     AdmissionStatus,
     AdmissionSummaryOut,
     ApproveAdmissionRequest,
+    CreateMovementRequest,
     MovementOut,
     PatientOut,
     PatientPresence,
-    RejectAdmissionRequest
+    RejectAdmissionRequest,
 )
 
 from app.services.audit import log_audit
@@ -205,6 +206,36 @@ def _load_admission(
         )
 
     return admission
+
+
+def _lock_admission_for_update(
+    db: Session,
+    admission_id: int,
+) -> Admission:
+
+    locked_id = db.scalar(
+        select(Admission.id)
+        .where(
+            Admission.id == admission_id
+        )
+        .with_hint(
+            Admission.__table__,
+            "WITH (UPDLOCK, HOLDLOCK)",
+            dialect_name="mssql",
+        )
+    )
+
+    if locked_id is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Admission record not found.",
+        )
+
+    return _load_admission(
+        db,
+        admission_id,
+    )
 
 
 def _get_presence_status(
@@ -617,4 +648,142 @@ def reject_admission(
 
     except Exception:
         db.rollback()
+        raise
+
+
+def _validate_movement(
+    admission: Admission,
+    event_type: str,
+) -> None:
+
+    if admission.status != "Admitted":
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Movements can only be recorded "
+                "for admitted patients."
+            ),
+        )
+
+    if (
+        admission.bed_id is None
+        or admission.bed is None
+        or admission.bed.status != "Occupied"
+    ):
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Admission does not have a valid "
+                "occupied bed assignment."
+            ),
+        )
+
+    current_presence = _get_presence_status(
+        admission
+    )
+
+    if (
+        event_type == "Temp Out"
+        and current_presence == "Temporarily Out"
+    ):
+
+        raise HTTPException(
+            status_code=409,
+            detail="Patient is already temporarily out.",
+        )
+
+    if (
+        event_type == "Returned"
+        and current_presence != "Temporarily Out"
+    ):
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Patient must be temporarily out "
+                "before recording a return."
+            ),
+        )
+
+
+@router.post(
+    "/{admission_id}/movements",
+    response_model=AdmissionDetailOut,
+)
+def add_movement(
+    admission_id: int,
+    payload: CreateMovementRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+
+    try:
+
+        # 1. Lock admission for concurrent updates
+
+        admission = _lock_admission_for_update(
+            db,
+            admission_id,
+        )
+
+        # 2. Validate movement transition
+
+        _validate_movement(
+            admission,
+            payload.event_type,
+        )
+
+        # 3. Generate server-side timestamp
+
+        now = datetime.now(
+            timezone.utc
+        ).replace(tzinfo=None)
+
+        # 4. Create movement record
+
+        movement = PatientMovement(
+            admission_id=admission.id,
+            event_type=payload.event_type,
+            event_time=now,
+            notes=payload.notes.strip(),
+        )
+
+        db.add(movement)
+
+        # 5. Record audit activity
+
+        log_audit(
+            db,
+            action="MOVEMENT_LOGGED",
+            entity_type="admission",
+            entity_id=admission.admission_no,
+            details=payload.event_type,
+            request=request,
+        )
+
+        # 6. Flush changes
+
+        db.flush()
+
+        # 7. Reload complete admission details
+
+        response = _serialize_detail(
+            _load_admission(
+                db,
+                admission_id,
+            )
+        )
+
+        # 8. Commit movement and audit together
+
+        db.commit()
+
+        return response
+
+    except Exception:
+
+        db.rollback()
+
         raise
