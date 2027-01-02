@@ -1,5 +1,5 @@
 from __future__ import annotations
-from app.api import auth
+from app.api import auth, doctors
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -107,3 +107,4 @@ def health_check():
         )
 
 app.include_router(auth.router)
+app.include_router(doctors.router)
