@@ -200,3 +200,35 @@ Open `http://localhost:5173`. Vite proxies `/api/*` requests directly to `http:/
 1. Immediately change `INITIAL_STAFF_PASSWORD`, `JWT_SECRET_KEY`, and `SA_PASSWORD` before putting live patient data in.
 2. Always serve behind **HTTPS** (`docker-compose.prod.yml`).
 3. Schedule daily automated backups of the `mssql_data` volume (`.bak`) to an encrypted offsite location, and test restoring periodically.
+
+## Patient Movement Management
+
+Authenticated staff can record temporary patient
+departures and returns during an active admission.
+
+### Features
+
+- Temporary departure tracking
+- Patient return tracking
+- Current recorded patient presence
+- Timestamped movement history
+- Duplicate movement prevention
+- SQL Server transaction locking
+- Bed reservation during temporary departures
+- Audit logging
+
+### API Endpoint
+
+POST /api/admissions/{admission_id}/movements
+
+Supported movement types:
+
+- Temp Out
+- Returned
+
+Only admitted patients with an occupied bed assignment
+can have movements recorded.
+
+Temporary departures do not release assigned beds.
+The admission remains active until staff complete
+the discharge workflow.
