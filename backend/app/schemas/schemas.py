@@ -555,3 +555,59 @@ class CreateMovementRequest(BaseModel):
         default="",
         max_length=1000,
     )
+
+# --- Hospital Dashboard ---
+
+class DashboardMetricsOut(BaseModel):
+
+    patients_total: int
+
+    doctors_available: int
+    doctors_total: int
+
+    beds_available: int
+    beds_occupied: int
+    beds_total: int
+    bed_occupancy_pct: float
+
+    pending_admissions: int
+    currently_admitted: int
+    temporarily_out: int
+
+    today_checkins: int
+
+
+class DashboardPendingAdmissionOut(BaseModel):
+
+    id: int
+    admission_no: str
+    patient_name: str
+    submitted_at: datetime
+
+
+class DashboardDoctorOut(BaseModel):
+
+    id: int
+    full_name: str
+    specialization: str
+    department_name: str
+    status: DoctorStatus
+
+
+class DashboardMovementOut(BaseModel):
+
+    id: int
+    admission_id: int
+    admission_no: str
+    patient_name: str
+    event_type: str
+    event_time: datetime
+
+
+class DashboardSummaryOut(DashboardMetricsOut):
+
+    pending_preview: list[DashboardPendingAdmissionOut]
+
+    available_doctors: list[DashboardDoctorOut]
+
+    recent_movements: list[DashboardMovementOut]
