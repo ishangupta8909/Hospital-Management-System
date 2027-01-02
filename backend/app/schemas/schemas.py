@@ -358,3 +358,20 @@ class WardOut(BaseModel):
     is_active: bool
 
     beds: list[BedOut] = Field(default_factory=list)
+
+class BedCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    ward_id: int = Field(..., ge=1)
+
+    room_no: str = Field(
+        ...,
+        min_length=1,
+        max_length=40,
+    )
+
+    bed_label: str = Field(
+        ...,
+        min_length=1,
+        max_length=40,
+    )

@@ -22,6 +22,7 @@ from app.models.models import (
 )
 
 from app.schemas.schemas import (
+    BedCreate,
     BedOut,
     WardCreate,
     WardOut,
@@ -194,3 +195,136 @@ def create_ward(
         is_active=ward.is_active,
         beds=[],
     )
+
+
+@router.get(
+    "/beds",
+    response_model=list[BedOut],
+)
+def list_beds(
+    only_available: bool = False,
+    db: Session = Depends(get_db),
+):
+
+    stmt = (
+        select(Bed)
+        .join(Bed.ward)
+        .options(selectinload(Bed.ward))
+        .where(
+            Bed.is_active == true(),
+            Ward.is_active == true(),
+        )
+    )
+
+    if only_available:
+
+        stmt = stmt.where(
+            Bed.status == "Available"
+        )
+
+    rows = db.scalars(
+        stmt.order_by(
+            Bed.ward_id,
+            Bed.room_no,
+            Bed.bed_label,
+        )
+    ).all()
+
+    active_map = _active_admission_by_bed(db)
+
+    return [
+        _serialize_bed(bed, active_map)
+        for bed in rows
+        if not only_available
+        or bed.id not in active_map
+    ]
+
+
+@router.post(
+    "/beds",
+    response_model=BedOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_bed(
+    payload: BedCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+
+    ward = db.get(
+        Ward,
+        payload.ward_id,
+    )
+
+    if ward is None:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Ward not found.",
+        )
+
+    if not ward.is_active:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Ward is inactive.",
+        )
+
+    existing = db.scalar(
+        select(Bed).where(
+            Bed.ward_id == payload.ward_id,
+            Bed.room_no == payload.room_no,
+            Bed.bed_label == payload.bed_label,
+        )
+    )
+
+    if existing is not None:
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This room and bed label "
+                "already exist in the ward."
+            ),
+        )
+
+    bed = Bed(
+        ward_id=payload.ward_id,
+        room_no=payload.room_no,
+        bed_label=payload.bed_label,
+        status="Available",
+        is_active=True,
+    )
+
+    try:
+
+        db.add(bed)
+        db.flush()
+
+        log_audit(
+            db,
+            action="BED_CREATED",
+            entity_type="bed",
+            entity_id=bed.id,
+            details=(
+                f"{ward.name} / "
+                f"Room {bed.room_no} / "
+                f"Bed {bed.bed_label}"
+            ),
+            request=request,
+        )
+
+        db.commit()
+
+    except IntegrityError as exc:
+
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Bed conflicts with an existing record.",
+        ) from exc
+
+    db.refresh(bed)
+
+    return _serialize_bed(bed, {})
