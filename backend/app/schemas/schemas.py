@@ -24,6 +24,15 @@ AdmissionStatus = Literal[
     "Rejected",
     "Cancelled",
 ]
+PatientPresence = Literal[
+    "In Ward",
+    "Temporarily Out",
+]
+
+MovementAction = Literal[
+    "Temp Out",
+    "Returned",
+]
 
 class LoginRequest(BaseModel):
 
@@ -459,6 +468,7 @@ class AdmissionSummaryOut(BaseModel):
     patient_name: str
     patient_phone: str
     status: AdmissionStatus
+    presence_status: PatientPresence | None
 
     attending_doctor_name: str | None
     preferred_doctor_name: str | None
@@ -478,6 +488,7 @@ class AdmissionDetailOut(BaseModel):
     id: int
     admission_no: str
     status: AdmissionStatus
+    presence_status: PatientPresence | None
 
     patient: PatientOut
 
@@ -533,5 +544,14 @@ class RejectAdmissionRequest(BaseModel):
     reason: str = Field(
         ...,
         min_length=2,
+        max_length=1000,
+    )
+
+
+class CreateMovementRequest(BaseModel):
+    event_type: MovementAction
+
+    notes: str = Field(
+        default="",
         max_length=1000,
     )

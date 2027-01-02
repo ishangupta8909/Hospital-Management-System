@@ -34,6 +34,7 @@ from app.schemas.schemas import (
     ApproveAdmissionRequest,
     MovementOut,
     PatientOut,
+    PatientPresence,
     RejectAdmissionRequest
 )
 
@@ -65,6 +66,7 @@ def _serialize_summary(
         patient_name=admission.patient.full_name,
         patient_phone=admission.patient.phone,
         status=admission.status,
+        presence_status=_get_presence_status(admission),
 
         attending_doctor_name=(
             admission.attending_doctor.full_name
@@ -127,6 +129,7 @@ def list_admissions(
         )
         .options(
             selectinload(Admission.patient),
+            selectinload(Admission.movements),
             selectinload(Admission.attending_doctor),
             selectinload(Admission.preferred_doctor),
             selectinload(Admission.preferred_ward),
@@ -204,6 +207,35 @@ def _load_admission(
     return admission
 
 
+def _get_presence_status(
+    admission: Admission,
+) -> PatientPresence | None:
+
+    if admission.status != "Admitted":
+        return None
+
+    latest_movement = max(
+        (
+            movement
+            for movement in admission.movements
+            if movement.event_type in {
+                "Temp Out",
+                "Returned",
+            }
+        ),
+        key=lambda movement: movement.id,
+        default=None,
+    )
+
+    if (
+        latest_movement is not None
+        and latest_movement.event_type == "Temp Out"
+    ):
+        return "Temporarily Out"
+
+    return "In Ward"
+
+
 def _serialize_detail(
     admission: Admission,
 ) -> AdmissionDetailOut:
@@ -212,6 +244,7 @@ def _serialize_detail(
         id=admission.id,
         admission_no=admission.admission_no,
         status=admission.status,
+        presence_status=_get_presence_status(admission),
 
         patient=PatientOut.model_validate(
             admission.patient
