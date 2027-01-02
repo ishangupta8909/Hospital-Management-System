@@ -26,6 +26,25 @@ jobs:
             run:
                 working-directory: backend
 
+    # Application environment variables
+    env:
+      APP_ENV: test
+      COOKIE_NAME: hms_session
+      COOKIE_SECURE: "false"
+      DB_HOST: localhost
+      DB_PORT: 1433
+      DB_NAME: hms_test_db
+      DB_USER: sa
+      SA_PASSWORD: "HmsCiOnly!2027_Test"
+      DB_DRIVER: "ODBC Driver 18 for SQL Server"
+      DB_TRUST_SERVER_CERTIFICATE: "yes"
+      INITIAL_STAFF_PASSWORD: "CiOnly!Staff2027"
+      JWT_SECRET_KEY: "ci-only-test-key-not-for-production-2027"
+      JWT_ALGORITHM: HS256
+      JWT_EXPIRE_MINUTES: 720
+      # Rate limiting
+      LOGIN_RATE_LIMIT_MAX: 10
+      LOGIN_RATE_LIMIT_WINDOW_SEC: 300
         # Application environment variables
         env:
             APP_ENV: test
@@ -125,6 +144,21 @@ jobs:
                   print("Database seeding completed.")
                   PY
 
+      - name: Run automated tests
+        run: |
+          mkdir -p test-results
+
+          python -m pytest tests/ -v \
+            --junitxml=test-results/pytest.xml
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: backend/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
             # Step 12: Execute automated tests
             - name: Run automated tests
               run: python -m pytest tests/ -v

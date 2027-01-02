@@ -16,12 +16,18 @@ class Settings(BaseSettings):
     # Application configuration
     app_env: str = "development"
     app_name: str = "Prinston Plainsboro Hospital HMS"
-
+    cookie_name: str = "hms_session"
+    cookie_secure: bool = False
     cors_origins: str = (
         "http://localhost:5173,"
         "http://localhost:8080,"
         "http://localhost"
     )
+    
+    jwt_secret_key: str = "4887eec3fc0c0e10da6188a029e8bec891c42e7610d888635aae7eb9e6787c43"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 720
+    initial_staff_password: str = "ChangeMe@2026!"
 
     # Database configuration
     db_host: str = "localhost"
@@ -43,7 +49,9 @@ class Settings(BaseSettings):
     clinic_id_prefix: str = "CLN"
     admission_id_prefix: str = "ADM"
 
-    initial_staff_password: str
+    # Authentication rate limits
+    login_rate_limit_max: int = 10
+    login_rate_limit_window_sec: int = 300
 
     @property
     def cors_origin_list(self) -> list[str]:
