@@ -1,135 +1,197 @@
 name: Continuous Integration
 
 on:
-  push:
-    branches:
-      - main
-      - develop
+    push:
+        branches:
+            - main
+            - develop
 
-  pull_request:
-    branches:
-      - main
-      - develop
+    pull_request:
+        branches:
+            - main
+            - develop
 
-  workflow_dispatch:
+    workflow_dispatch:
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  backend:
-    name: Backend Validation
+    backend:
+        name: Backend Validation
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+
+        defaults:
+            run:
+                working-directory: backend
+
+        # Application environment variables
+        env:
+            APP_ENV: test
+            DB_HOST: localhost
+            DB_PORT: 1433
+            DB_NAME: hms_test_db
+            DB_USER: sa
+            SA_PASSWORD: "HmsCiOnly!2027_Test"
+            DB_DRIVER: "ODBC Driver 18 for SQL Server"
+            DB_TRUST_SERVER_CERTIFICATE: "yes"
+            INITIAL_STAFF_PASSWORD: "CiOnly!Staff2027"
+
+        # Temporary SQL Server instance
+        services:
+            mssql:
+                image: mcr.microsoft.com/mssql/server:2022-latest
+
+                env:
+                    ACCEPT_EULA: "Y"
+                    MSSQL_PID: Developer
+                    MSSQL_SA_PASSWORD: "HmsCiOnly!2027_Test"
+
+                ports:
+                    - 1433:1433
+
+        steps:
+            # Step 1: Checkout repository
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            # Step 2: Configure Python
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.12"
+                  cache: pip
+                  cache-dependency-path: |
+                      backend/requirements.txt
+                      backend/requirements-dev.txt
+
+            # Step 3: Install native SQL Server driver
+            - name: Install Microsoft ODBC Driver
+              run: |
+                  curl -fsSL \
+                    https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb \
+                    -o /tmp/packages-microsoft-prod.deb
+
+                  sudo dpkg -i /tmp/packages-microsoft-prod.deb
+
+                  sudo apt-get update
+
+                  sudo ACCEPT_EULA=Y apt-get install -y \
+                    msodbcsql18 \
+                    unixodbc-dev
+
+            # Step 4: Verify ODBC driver installation
+            - name: Verify ODBC Driver
+              run: odbcinst -q -d
+
+            # Step 5: Install Python dependencies
+            - name: Install Python dependencies
+              run: |
+                  python -m pip install --upgrade pip
+                  python -m pip install -r requirements-dev.txt
+
+            # Step 6: Validate Python syntax
+            - name: Check Python syntax
+              run: python -m compileall app tests alembic start.py
+
+            # Step 7: Run lint checks
+            - name: Run lint checks
+              run: ruff check app tests start.py
+
+            # Step 8: Initialize test database
+            - name: Initialize test database
+              run: |
+                  python -c "from start import ensure_mssql_database; ensure_mssql_database()"
+
+            # Step 9: Apply database migrations
+            - name: Run Alembic migrations
+              run: alembic upgrade head
+
+            # Step 10: Verify migration revision
+            - name: Verify migration revision
+              run: alembic current
+
+            # Step 11: Seed initial database records
+            - name: Seed test database
+              run: |
+                  python - <<'PY'
+                  from app.core.database import SessionLocal
+                  from app.services.seed import seed_initial_data
+
+                  with SessionLocal() as db:
+                      seed_initial_data(db)
+
+                  print("Database seeding completed.")
+                  PY
+
+            # Step 12: Execute automated tests
+            - name: Run automated tests
+              run: python -m pytest tests/ -v
+
+            # Step 13: Verify schema consistency
+            - name: Verify Alembic schema
+              run: alembic check
+
+  frontend:
+    name: Frontend Validation
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     defaults:
       run:
-        working-directory: backend
-
-    # Application environment variables
-    env:
-      APP_ENV: test
-      DB_HOST: localhost
-      DB_PORT: 1433
-      DB_NAME: hms_test_db
-      DB_USER: sa
-      SA_PASSWORD: "HmsCiOnly!2027_Test"
-      DB_DRIVER: "ODBC Driver 18 for SQL Server"
-      DB_TRUST_SERVER_CERTIFICATE: "yes"
-      INITIAL_STAFF_PASSWORD: "CiOnly!Staff2027"
-
-    # Temporary SQL Server instance
-    services:
-      mssql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-
-        env:
-          ACCEPT_EULA: "Y"
-          MSSQL_PID: Developer
-          MSSQL_SA_PASSWORD: "HmsCiOnly!2027_Test"
-
-        ports:
-          - 1433:1433
+        working-directory: frontend
 
     steps:
 
-      # Step 1: Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Step 2: Configure Python
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            backend/requirements.txt
-            backend/requirements-dev.txt
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      # Step 3: Install native SQL Server driver
-      - name: Install Microsoft ODBC Driver
-        run: |
-          curl -fsSL \
-            https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb \
-            -o /tmp/packages-microsoft-prod.deb
+      - name: Install frontend dependencies
+        run: npm ci
 
-          sudo dpkg -i /tmp/packages-microsoft-prod.deb
+      - name: Run ESLint
+        run: npm run lint
 
-          sudo apt-get update
+      - name: Run automated frontend tests
+        run: npm run test
 
-          sudo ACCEPT_EULA=Y apt-get install -y \
-            msodbcsql18 \
-            unixodbc-dev
+      - name: Typecheck and build frontend
+        run: npm run buildfrontend:
+        name: Frontend Validation
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
 
-      # Step 4: Verify ODBC driver installation
-      - name: Verify ODBC Driver
-        run: odbcinst -q -d
+        defaults:
+            run:
+                working-directory: frontend
 
-      # Step 5: Install Python dependencies
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
 
-      # Step 6: Validate Python syntax
-      - name: Check Python syntax
-        run: python -m compileall app tests alembic start.py
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "22"
+                  cache: npm
+                  cache-dependency-path: frontend/package-lock.json
 
-      # Step 7: Run lint checks
-      - name: Run lint checks
-        run: ruff check app tests start.py
+            - name: Install frontend dependencies
+              run: npm ci
 
-      # Step 8: Initialize test database
-      - name: Initialize test database
-        run: |
-          python -c "from start import ensure_mssql_database; ensure_mssql_database()"
+            - name: Run ESLint
+              run: npm run lint
 
-      # Step 9: Apply database migrations
-      - name: Run Alembic migrations
-        run: alembic upgrade head
+            - name: Run automated frontend tests
+              run: npm run test
 
-      # Step 10: Verify migration revision
-      - name: Verify migration revision
-        run: alembic current
-
-      # Step 11: Seed initial database records
-      - name: Seed test database
-        run: |
-          python - <<'PY'
-          from app.core.database import SessionLocal
-          from app.services.seed import seed_initial_data
-
-          with SessionLocal() as db:
-              seed_initial_data(db)
-
-          print("Database seeding completed.")
-          PY
-
-      # Step 12: Execute automated tests
-      - name: Run automated tests
-        run: python -m pytest tests/ -v
-
-      # Step 13: Verify schema consistency
-      - name: Verify Alembic schema
-        run: alembic check
+            - name: Typecheck and build frontend
+              run: npm run build

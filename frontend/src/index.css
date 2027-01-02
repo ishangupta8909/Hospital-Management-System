@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef7f9;
+  --color-brand-100: #d5ebf0;
+  --color-brand-600: #136377;
+  --color-brand-700: #0f4c5c;
+  --color-brand-800: #0c3d4a;
+  --color-brand-900: #092e38;
+}
+
+@layer base {
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system,
+      BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+}
+
+.field-input {
+  @apply w-full rounded-lg border border-slate-300 bg-white
+    px-3.5 py-2.5 text-sm text-slate-900
+    placeholder:text-slate-400 transition
+    focus:border-brand-600 focus:outline-none
+    focus:ring-2 focus:ring-brand-600/20;
+}
+
+.field-label {
+  @apply mb-1.5 block text-xs font-semibold
+    uppercase tracking-wide text-slate-600;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2
+    rounded-lg bg-brand-700 px-4 py-2.5
+    text-sm font-semibold text-white shadow-sm transition
+    hover:bg-brand-800 focus:outline-none
+    focus:ring-2 focus:ring-brand-600/40
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2
+    rounded-lg border border-slate-300 bg-white
+    px-4 py-2.5 text-sm font-semibold text-slate-700
+    shadow-sm transition hover:bg-slate-50
+    focus:outline-none focus:ring-2 focus:ring-slate-300
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2
+    rounded-lg bg-rose-600 px-4 py-2.5
+    text-sm font-semibold text-white shadow-sm transition
+    hover:bg-rose-700 focus:outline-none
+    focus:ring-2 focus:ring-rose-500/30
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.card {
+  @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+}
