@@ -138,14 +138,12 @@ export interface BedCreate {
   bed_label: string;
 }
 
-
 export type AdmissionStatus =
-  | 'Pending'
-  | 'Admitted'
-  | 'Discharged'
-  | 'Rejected'
-  | 'Cancelled';
-
+  | "Pending"
+  | "Admitted"
+  | "Discharged"
+  | "Rejected"
+  | "Cancelled";
 
 export interface Patient {
   id: number;
@@ -163,14 +161,9 @@ export interface Patient {
   emergency_contact_phone: string;
 }
 
+export type PatientPresence = "In Ward" | "Temporarily Out";
 
-export type PatientPresence =
-  | 'In Ward'
-  | 'Temporarily Out';
-
-export type MovementAction =
-  | 'Temp Out'
-  | 'Returned';
+export type MovementAction = "Temp Out" | "Returned";
 
 export interface CreateMovementRequest {
   event_type: MovementAction;
@@ -186,7 +179,6 @@ export interface Movement {
   to_bed_label: string | null;
   notes: string;
 }
-
 
 export interface AdmissionSummary {
   id: number;
@@ -209,7 +201,6 @@ export interface AdmissionSummary {
   admitted_at: string | null;
   discharged_at: string | null;
 }
-
 
 export interface AdmissionDetail {
   id: number;
@@ -252,9 +243,56 @@ export interface AdmissionDetail {
   movements: Movement[];
 }
 
-
 export interface ApproveAdmissionRequest {
   attending_doctor_id: number;
   bed_id: number;
   staff_notes: string;
+}
+
+export interface DashboardPendingAdmission {
+  id: number;
+  admission_no: string;
+  patient_name: string;
+  submitted_at: string;
+}
+
+export interface DashboardDoctor {
+  id: number;
+  full_name: string;
+  specialization: string;
+  department_name: string;
+  status: DoctorStatus;
+}
+
+export interface DashboardMovement {
+  id: number;
+  admission_id: number;
+  admission_no: string;
+  patient_name: string;
+  event_type: string;
+  event_time: string;
+}
+
+export interface DashboardSummary {
+  patients_total: number;
+
+  doctors_available: number;
+  doctors_total: number;
+
+  beds_available: number;
+  beds_occupied: number;
+  beds_total: number;
+  bed_occupancy_pct: number;
+
+  pending_admissions: number;
+  currently_admitted: number;
+  temporarily_out: number;
+
+  today_checkins: number;
+
+  pending_preview: DashboardPendingAdmission[];
+
+  available_doctors: DashboardDoctor[];
+
+  recent_movements: DashboardMovement[];
 }

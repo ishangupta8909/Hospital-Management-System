@@ -5,6 +5,7 @@ import type {
   AuthStatus,
   Bed,
   BedCreate,
+  DashboardSummary,
   Department,
   Doctor,
   DoctorCreate,
@@ -192,26 +193,20 @@ export const api = {
 
   // Patient movement management
 
-  addMovement: (
-    id: number,
-    event_type: MovementAction,
-    notes: string,
-  ) =>
-    request<AdmissionDetail>(
-      `/api/admissions/${id}/movements`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          event_type,
-          notes,
-        }),
-      },
-    ),
+  addMovement: (id: number, event_type: MovementAction, notes: string) =>
+    request<AdmissionDetail>(`/api/admissions/${id}/movements`, {
+      method: "POST",
+      body: JSON.stringify({
+        event_type,
+        notes,
+      }),
+    }),
+  // Dashboard
+
+  getDashboard: () => request<DashboardSummary>("/api/dashboard/summary"),
 };
 
-export function formatDateTime(
-  iso: string | null | undefined,
-): string {
+export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
 
   // Backend timestamps are stored in UTC.
