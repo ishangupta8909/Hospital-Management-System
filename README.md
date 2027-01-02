@@ -20,6 +20,33 @@ For the original intake blueprint and clinic checklist, see [HMS_REQUIREMENTS_AN
 
 ---
 
+## Doctor and Department Management
+
+The authenticated staff portal supports:
+
+- Department listing and creation.
+- Doctor registration and profile updates.
+- Weekly consultation schedules.
+- Doctor availability management.
+- Consultation fee configuration.
+- Authentication-protected API endpoints.
+- Audit logging of management operations.
+
+### Staff Portal
+
+Doctor Management: `/staff/doctors`
+
+### API Endpoints
+
+| Method | Endpoint |
+|---|---|
+| GET | /api/departments |
+| POST | /api/departments |
+| GET | /api/doctors |
+| POST | /api/doctors |
+| PUT | /api/doctors/{doctor_id} |
+| PATCH | /api/doctors/{doctor_id}/status |
+
 ## Quick Start (Recommended: Docker Compose with MS SQL Server)
 
 1. Copy `.env.example` to `.env` and update **all** passwords & `JWT_SECRET_KEY`:
