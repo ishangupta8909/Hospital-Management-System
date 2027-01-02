@@ -27,6 +27,8 @@ from app.schemas.schemas import (
     DoctorCreate,
     DoctorOut,
     DoctorScheduleOut,
+    DoctorUpdate,
+    DoctorStatusUpdate,
 )
 from app.services.audit import log_audit
 
@@ -274,4 +276,104 @@ def create_doctor(
 
     return _serialize_doctor(
         _load_doctor(db, doctor.id)
+    )
+
+
+@router.put(
+    "/doctors/{doctor_id}",
+    response_model=DoctorOut,
+)
+def update_doctor(
+    doctor_id: int,
+    payload: DoctorUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+
+    doctor = _load_doctor(db, doctor_id)
+
+    update_data = payload.model_dump(
+        exclude_unset=True,
+        exclude={"schedules"},
+    )
+
+    if "department_id" in update_data:
+
+        _require_active_department(
+            db,
+            update_data["department_id"],
+        )
+
+    for key, value in update_data.items():
+
+        setattr(doctor, key, value)
+
+    if payload.schedules is not None:
+
+        doctor.schedules.clear()
+
+        db.flush()
+
+        doctor.schedules.extend(
+            DoctorSchedule(
+                day_of_week=schedule.day_of_week,
+                start_time=schedule.start_time,
+                end_time=schedule.end_time,
+                notes=schedule.notes,
+            )
+            for schedule in payload.schedules
+        )
+
+    log_audit(
+        db,
+        action="DOCTOR_UPDATED",
+        entity_type="doctor",
+        entity_id=doctor.id,
+        details=f"Updated {doctor.full_name}",
+        request=request,
+    )
+
+    db.commit()
+
+    return _serialize_doctor(
+        _load_doctor(db, doctor_id)
+    )    
+
+
+@router.patch(
+    "/doctors/{doctor_id}/status",
+    response_model=DoctorOut,
+)
+def update_doctor_status(
+    doctor_id: int,
+    payload: DoctorStatusUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+
+    doctor = _load_doctor(db, doctor_id)
+
+    old_status = doctor.status
+
+    if old_status == payload.status:
+        return _serialize_doctor(doctor)
+
+    doctor.status = payload.status
+
+    log_audit(
+        db,
+        action="DOCTOR_STATUS_CHANGED",
+        entity_type="doctor",
+        entity_id=doctor.id,
+        details=(
+            f"{doctor.full_name}: "
+            f"{old_status} -> {payload.status}"
+        ),
+        request=request,
+    )
+
+    db.commit()
+
+    return _serialize_doctor(
+        _load_doctor(db, doctor_id)
     )

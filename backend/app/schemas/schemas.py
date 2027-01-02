@@ -218,3 +218,84 @@ class AuthStatusResponse(BaseModel):
     role: str = "staff"
 
     clinic_name: str
+
+
+class DoctorUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    full_name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=160,
+    )
+
+    specialization: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=160,
+    )
+
+    qualification: str | None = Field(
+        default=None,
+        max_length=160,
+    )
+
+    registration_no: str | None = Field(
+        default=None,
+        max_length=80,
+    )
+
+    phone: str | None = Field(
+        default=None,
+        max_length=40,
+    )
+
+    consultation_fee: Decimal | None = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+
+    department_id: int | None = Field(
+        default=None,
+        ge=1,
+    )
+
+    status: DoctorStatus | None = None
+
+    is_active: bool | None = None
+
+    schedules: list[DoctorScheduleBase] | None = None
+
+    @field_validator("schedules")
+    @classmethod
+    def validate_schedules(
+        cls,
+        value: list[DoctorScheduleBase] | None,
+    ) -> list[DoctorScheduleBase] | None:
+
+        if value is not None:
+            return validate_schedule_slots(value)
+
+        return value
+
+    @model_validator(mode="after")
+    def reject_invalid_nulls(self) -> Self:
+
+        for field in self.model_fields_set:
+
+            if field == "consultation_fee":
+                continue
+
+            if getattr(self, field) is None:
+                raise ValueError(
+                    f"{field} cannot be null."
+                )
+
+        return self
+
+
+class DoctorStatusUpdate(BaseModel):
+
+    status: DoctorStatus
