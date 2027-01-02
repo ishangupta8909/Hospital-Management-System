@@ -6,6 +6,7 @@ import {
   LogOut,
   Stethoscope,
   BedDouble,
+  ClipboardList,
 } from 'lucide-react';
 
 import {
@@ -16,6 +17,17 @@ import {
 
 import { api } from '../api/client';
 
+
+const NAV_ITEMS = [
+  { to: '/staff', label: 'Staff Home', icon: LayoutDashboard, end: true },
+  { to: '/staff/doctors', label: 'Doctors & Schedules', icon: Stethoscope },
+  { to: '/staff/wards', label: 'Wards & Beds', icon: BedDouble },
+  {
+    to: '/staff/admissions',
+    label: 'Admissions',
+    icon: ClipboardList,
+  },
+];
 
 interface LayoutProps {
   clinicName: string;
@@ -85,51 +97,24 @@ export function Layout({
 
         <nav className="flex-1 space-y-2 p-3">
 
-          <NavLink
-            to="/staff"
-            end
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg
-              px-3 py-2.5 text-sm font-medium ${
-                isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`
-            }
-          >
-            <LayoutDashboard className="h-5 w-5" />
-            Staff Home
-          </NavLink>
-
-          <NavLink
-            to="/staff/doctors"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg
-              px-3 py-2.5 text-sm font-medium ${
-                isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`
-            }
-          >
-            <Stethoscope className="h-5 w-5" />
-            Doctors &amp; Schedules
-          </NavLink>
-
-          <NavLink
-            to="/staff/wards"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg
-              px-3 py-2.5 text-sm font-medium ${
-                isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-slate-300 hover:bg-white/10'
-              }`
-            }
-          >
-            <BedDouble className="h-5 w-5" />
-            Wards &amp; Beds
-          </NavLink>
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg
+                px-3 py-2.5 text-sm font-medium ${
+                  isActive
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-300 hover:bg-white/10'
+                }`
+              }
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </NavLink>
+          ))}
 
           <Link
             to="/"

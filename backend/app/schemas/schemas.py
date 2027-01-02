@@ -12,6 +12,19 @@ from pydantic import (
     model_validator,
 )
 
+DoctorStatus = Literal[
+    "Available",
+    "In Consultation",
+    "On Leave",
+]
+AdmissionStatus = Literal[
+    "Pending",
+    "Admitted",
+    "Discharged",
+    "Rejected",
+    "Cancelled",
+]
+
 class LoginRequest(BaseModel):
 
     password: str = Field(
@@ -34,17 +47,6 @@ class DepartmentOut(BaseModel):
     name: str
     is_active: bool
 
-
-# --- Doctor status ---
-
-DoctorStatus = Literal[
-    "Available",
-    "In Consultation",
-    "On Leave",
-]
-
-
-# --- Doctor schedules ---
 
 class DoctorScheduleBase(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -417,3 +419,119 @@ class PublicAdmissionReceiptOut(BaseModel):
     status: str
     submitted_at: datetime
     message: str
+
+# --- Admission Management ---
+
+class PatientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    uhid: str
+    full_name: str
+    date_of_birth: str | None
+    age_years: int | None
+    gender: str
+    blood_group: str
+    phone: str
+    email: str
+    address: str
+    emergency_contact_name: str
+    emergency_contact_relation: str
+    emergency_contact_phone: str
+
+
+class MovementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    admission_id: int
+    event_type: str
+    event_time: datetime
+    from_bed_label: str | None
+    to_bed_label: str | None
+    notes: str
+
+
+class AdmissionSummaryOut(BaseModel):
+    id: int
+    admission_no: str
+    uhid: str
+    patient_name: str
+    patient_phone: str
+    status: AdmissionStatus
+
+    attending_doctor_name: str | None
+    preferred_doctor_name: str | None
+
+    bed_label: str | None
+    ward_name: str | None
+    preferred_ward_name: str | None
+
+    reason_for_visit: str
+
+    submitted_at: datetime
+    admitted_at: datetime | None
+    discharged_at: datetime | None
+
+
+class AdmissionDetailOut(BaseModel):
+    id: int
+    admission_no: str
+    status: AdmissionStatus
+
+    patient: PatientOut
+
+    preferred_doctor_id: int | None
+    preferred_doctor_name: str | None
+
+    attending_doctor_id: int | None
+    attending_doctor_name: str | None
+
+    preferred_ward_id: int | None
+    preferred_ward_name: str | None
+
+    bed_id: int | None
+    bed_label: str | None
+    room_no: str | None
+    ward_name: str | None
+
+    reason_for_visit: str
+    allergies: str
+    medical_history: str
+    current_medications: str
+
+    signer_name: str
+    signer_relation: str
+    consent_version: str
+    consent_accepted_at: datetime
+
+    submitted_at: datetime
+    admitted_at: datetime | None
+    discharged_at: datetime | None
+
+    staff_notes: str
+
+    movements: list[MovementOut]
+
+
+class ApproveAdmissionRequest(BaseModel):
+    attending_doctor_id: int = Field(
+        ..., ge=1, le=2147483647
+    )
+
+    bed_id: int = Field(
+        ..., ge=1, le=2147483647
+    )
+
+    staff_notes: str = Field(
+        default="",
+        max_length=2000,
+    )
+
+
+class RejectAdmissionRequest(BaseModel):
+    reason: str = Field(
+        ...,
+        min_length=2,
+        max_length=1000,
+    )

@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { Link } from 'react-router-dom';
 import { api } from "../api/client";
 import { Modal } from "../components/Modal";
 import { StatusBadge } from "../components/StatusBadge";
@@ -218,10 +219,16 @@ export function WardsPage() {
                         </div>
                       </div>
 
-                      {bed.status === "Occupied" &&
+                      {bed.current_admission_id &&
                         bed.current_patient_name && (
-                          <p className="mt-3 truncate text-xs font-semibold text-slate-700">
-                            Patient: {bed.current_patient_name}
+                          <p className="mt-3 truncate text-xs text-slate-700">
+                            Patient:{" "}
+                            <Link
+                              to={`/staff/admissions/${bed.current_admission_id}`}
+                              className="font-medium text-brand-700 hover:underline"
+                            >
+                              {bed.current_patient_name}
+                            </Link>
                           </p>
                         )}
                     </div>

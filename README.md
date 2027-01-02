@@ -92,6 +92,38 @@ self-service admission portal for patients and guardians.
 Doctor and bed allocation are handled by reception staff
 in the subsequent admission management workflow.
 
+## Staff Admission Management
+
+Authenticated hospital staff can review and process
+patient admission requests submitted through the public
+self-service admission portal.
+
+### Features
+
+- Admission listing, filtering and search
+- Patient and clinical information review
+- Attending doctor assignment
+- Available bed allocation
+- Admission approval and rejection
+- Atomic bed reservation
+- Patient admission activity history
+- Audit logging
+
+### API Endpoints
+
+| Method | Endpoint |
+|--------|----------|
+| GET | /api/admissions |
+| GET | /api/admissions/{id} |
+| POST | /api/admissions/{id}/approve |
+| POST | /api/admissions/{id}/reject |
+
+All admission management endpoints require staff
+authentication.
+
+Admission approval updates the admission and bed records
+within a single database transaction.
+
 ## Quick Start (Recommended: Docker Compose with MS SQL Server)
 
 1. Copy `.env.example` to `.env` and update **all** passwords & `JWT_SECRET_KEY`:

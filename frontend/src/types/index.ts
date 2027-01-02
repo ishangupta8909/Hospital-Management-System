@@ -137,3 +137,110 @@ export interface BedCreate {
   room_no: string;
   bed_label: string;
 }
+
+
+export type AdmissionStatus =
+  | 'Pending'
+  | 'Admitted'
+  | 'Discharged'
+  | 'Rejected'
+  | 'Cancelled';
+
+
+export interface Patient {
+  id: number;
+  uhid: string;
+  full_name: string;
+  date_of_birth: string | null;
+  age_years: number | null;
+  gender: string;
+  blood_group: string;
+  phone: string;
+  email: string;
+  address: string;
+  emergency_contact_name: string;
+  emergency_contact_relation: string;
+  emergency_contact_phone: string;
+}
+
+
+export interface Movement {
+  id: number;
+  admission_id: number;
+  event_type: string;
+  event_time: string;
+  from_bed_label: string | null;
+  to_bed_label: string | null;
+  notes: string;
+}
+
+
+export interface AdmissionSummary {
+  id: number;
+  admission_no: string;
+  uhid: string;
+  patient_name: string;
+  patient_phone: string;
+  status: AdmissionStatus;
+
+  attending_doctor_name: string | null;
+  preferred_doctor_name: string | null;
+
+  bed_label: string | null;
+  ward_name: string | null;
+  preferred_ward_name: string | null;
+
+  reason_for_visit: string;
+
+  submitted_at: string;
+  admitted_at: string | null;
+  discharged_at: string | null;
+}
+
+
+export interface AdmissionDetail {
+  id: number;
+  admission_no: string;
+  status: AdmissionStatus;
+
+  patient: Patient;
+
+  preferred_doctor_id: number | null;
+  preferred_doctor_name: string | null;
+
+  attending_doctor_id: number | null;
+  attending_doctor_name: string | null;
+
+  preferred_ward_id: number | null;
+  preferred_ward_name: string | null;
+
+  bed_id: number | null;
+  bed_label: string | null;
+  room_no: string | null;
+  ward_name: string | null;
+
+  reason_for_visit: string;
+  allergies: string;
+  medical_history: string;
+  current_medications: string;
+
+  signer_name: string;
+  signer_relation: string;
+  consent_version: string;
+  consent_accepted_at: string;
+
+  submitted_at: string;
+  admitted_at: string | null;
+  discharged_at: string | null;
+
+  staff_notes: string;
+
+  movements: Movement[];
+}
+
+
+export interface ApproveAdmissionRequest {
+  attending_doctor_id: number;
+  bed_id: number;
+  staff_notes: string;
+}
