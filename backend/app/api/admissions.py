@@ -1,10 +1,18 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, true, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import require_staff
@@ -13,16 +21,23 @@ from app.core.database import get_db
 from app.models.models import (
     Admission,
     Bed,
+    Doctor,
     Patient,
+    PatientMovement,
+    Ward,
 )
 
 from app.schemas.schemas import (
     AdmissionDetailOut,
     AdmissionStatus,
     AdmissionSummaryOut,
+    ApproveAdmissionRequest,
     MovementOut,
     PatientOut,
 )
+
+from app.services.audit import log_audit
+
 
 def _prevent_caching(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
@@ -284,3 +299,210 @@ def get_admission(
     )
 
     return _serialize_detail(admission)
+
+def _require_pending_admission(
+    db: Session,
+    admission_id: int,
+) -> Admission:
+    admission = db.get(Admission, admission_id)
+    if admission is None:
+        raise HTTPException(status_code=404, detail="Admission record not found.")
+    if admission.status != "Pending":
+        raise HTTPException(status_code=409, detail="Admission is no longer pending.")
+    return admission
+
+
+def _transition_pending_admission(
+    db: Session,
+    admission_id: int,
+    **changes: object,
+) -> None:
+    # Recheck the status atomically after claiming the bed.
+    result = db.execute(
+        update(Admission)
+        .where(
+            Admission.id == admission_id,
+            Admission.status == "Pending",
+        )
+        .values(**changes)
+        .returning(Admission.id)
+        .execution_options(synchronize_session=False)
+    )
+    if result.scalar_one_or_none() is None:
+        raise HTTPException(status_code=409, detail="Admission is no longer pending.")
+
+
+def _claim_available_bed(
+    db: Session,
+    bed_id: int,
+) -> Bed:
+
+    bed = db.scalar(
+        select(Bed)
+        .options(selectinload(Bed.ward))
+        .where(Bed.id == bed_id)
+    )
+
+    if bed is None or not bed.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="Selected bed not found or inactive.",
+        )
+
+    if bed.ward is None or not bed.ward.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="Selected ward is inactive.",
+        )
+
+    occupied_bed_ids = select(
+        Admission.bed_id
+    ).where(
+        Admission.status == "Admitted",
+        Admission.bed_id.is_not(None),
+    )
+
+    active_ward_ids = select(Ward.id).where(
+        Ward.is_active == true()
+    )
+
+    result = db.execute(
+        update(Bed)
+        .where(
+            Bed.id == bed_id,
+            Bed.is_active == true(),
+            Bed.status == "Available",
+            Bed.ward_id.in_(active_ward_ids),
+            Bed.id.not_in(occupied_bed_ids),
+        )
+        .values(status="Occupied")
+        .returning(Bed.id)
+        .execution_options(
+            synchronize_session=False
+        )
+    )
+
+    claimed_id = result.scalar_one_or_none()
+
+    if claimed_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Selected bed is no longer available. "
+                "Please select another bed."
+            ),
+        )
+
+    return bed
+
+
+@router.post(
+    "/{admission_id}/approve",
+    response_model=AdmissionDetailOut,
+)
+def approve_admission(
+    admission_id: int,
+    payload: ApproveAdmissionRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+
+    try:
+        admission = _require_pending_admission(
+            db,
+            admission_id,
+        )
+
+        doctor = db.get(
+            Doctor,
+            payload.attending_doctor_id,
+        )
+
+        if doctor is None or not doctor.is_active:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Attending doctor not found or inactive."
+                ),
+            )
+
+        # 1. Atomically claim the selected bed
+
+        bed = _claim_available_bed(
+            db,
+            payload.bed_id,
+        )
+
+        now = datetime.now(
+            timezone.utc
+        ).replace(tzinfo=None)
+
+        # 2. Atomically transition the admission
+
+        _transition_pending_admission(
+            db,
+            admission_id,
+            status="Admitted",
+            attending_doctor_id=doctor.id,
+            bed_id=bed.id,
+            admitted_at=now,
+            staff_notes=payload.staff_notes.strip(),
+        )
+
+        # 3. Record the assigned bed
+
+        bed_label = (
+            f"{bed.ward.name} / "
+            f"Room {bed.room_no} / "
+            f"Bed {bed.bed_label}"
+        )
+
+        # 4. Record patient movement
+
+        movement = PatientMovement(
+            admission_id=admission_id,
+            event_type="Admitted",
+            event_time=now,
+            to_bed_label=bed_label,
+            notes=(
+                f"Approved and assigned to "
+                f"{doctor.full_name}."
+            ),
+        )
+
+        db.add(movement)
+
+        # 5. Record audit activity
+
+        log_audit(
+            db,
+            action="APPROVE_ADMISSION",
+            entity_type="admission",
+            entity_id=admission.admission_no,
+            details=(
+                f"Assigned {doctor.full_name}, "
+                f"{bed_label}"
+            ),
+            request=request,
+        )
+
+        # 6. Flush and prepare response
+
+        db.flush()
+
+        response = _serialize_detail(
+            _load_admission(
+                db,
+                admission_id,
+            )
+        )
+
+        # 7. Commit the entire transaction
+
+        db.commit()
+
+        return response
+
+    except Exception:
+        db.rollback()
+        raise
