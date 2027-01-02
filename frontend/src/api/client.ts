@@ -1,4 +1,7 @@
 import type {
+  AdmissionDetail,
+  AdmissionSummary,
+  ApproveAdmissionRequest,
   AuthStatus,
   Bed,
   BedCreate,
@@ -150,4 +153,62 @@ export const api = {
       method: "POST",
       body: formData,
     }),
+
+  // Staff admission management
+
+  getAdmissions: (status = "All", q = "") => {
+    const params = new URLSearchParams();
+
+    if (status && status !== "All") {
+      params.set("status", status);
+    }
+
+    if (q.trim()) {
+      params.set("q", q.trim());
+    }
+
+    const queryString = params.toString();
+
+    return request<AdmissionSummary[]>(
+      `/api/admissions${queryString ? `?${queryString}` : ""}`,
+    );
+  },
+
+  getAdmission: (id: number) =>
+    request<AdmissionDetail>(`/api/admissions/${id}`),
+
+  approveAdmission: (id: number, payload: ApproveAdmissionRequest) =>
+    request<AdmissionDetail>(`/api/admissions/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  rejectAdmission: (id: number, reason: string) =>
+    request<AdmissionDetail>(`/api/admissions/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
 };
+
+export function formatDateTime(
+  iso: string | null | undefined,
+): string {
+  if (!iso) return "—";
+
+  // Backend timestamps are stored in UTC.
+  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(iso);
+
+  const date = new Date(hasTimezone ? iso : `${iso}Z`);
+
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+
+  return date.toLocaleString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
