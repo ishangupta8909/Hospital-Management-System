@@ -69,3 +69,46 @@ export interface DoctorCreate {
 
 
 export type DoctorUpdate = Partial<DoctorCreate>;
+
+export type BedStatus =
+  | 'Available'
+  | 'Occupied';
+
+
+export interface Bed {
+  id: number;
+  ward_id: number;
+  ward_name: string;
+  room_no: string;
+  bed_label: string;
+  status: BedStatus;
+  is_active: boolean;
+  current_admission_id: number | null;
+  current_patient_name: string | null;
+}
+
+
+export interface Ward {
+  id: number;
+  name: string;
+  ward_type: string;
+  floor: string;
+  daily_rate: string | number | null;
+  is_active: boolean;
+  beds: Bed[];
+}
+
+
+export interface WardCreate {
+  name: string;
+  ward_type: string;
+  floor: string;
+  daily_rate: number | null;
+}
+
+
+export interface BedCreate {
+  ward_id: number;
+  room_no: string;
+  bed_label: string;
+}

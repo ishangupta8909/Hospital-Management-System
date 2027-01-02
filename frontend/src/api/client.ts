@@ -1,10 +1,14 @@
 import type {
   AuthStatus,
+  Bed,
+  BedCreate,
   Department,
   Doctor,
   DoctorCreate,
   DoctorUpdate,
   DoctorStatus,
+  Ward,
+  WardCreate,
 } from "../types";
 
 export class ApiError extends Error {
@@ -114,5 +118,26 @@ export const api = {
     request<Doctor>(`/api/doctors/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
+    }),
+
+  // Wards & Beds
+
+  getWards: () => request<Ward[]>("/api/wards"),
+
+  createWard: (payload: WardCreate) =>
+    request<Ward>("/api/wards", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getBeds: (onlyAvailable = false) =>
+    request<Bed[]>(
+      `/api/beds${onlyAvailable ? "?only_available=true" : ""}`,
+    ),
+
+  createBed: (payload: BedCreate) =>
+    request<Bed>("/api/beds", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };
