@@ -1,10 +1,30 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from decimal import Decimal
+from typing import Literal, Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+class LoginRequest(BaseModel):
+
+    password: str = Field(
+        ...,
+        min_length=1,
+        max_length=200,
+    )
 
 
+class DepartmentCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
 
-# --- Departments ---
+    name: str = Field(min_length=1, max_length=120)
+
 
 class DepartmentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -14,20 +34,154 @@ class DepartmentOut(BaseModel):
     is_active: bool
 
 
-class DepartmentCreate(BaseModel):
+# --- Doctor status ---
+
+DoctorStatus = Literal[
+    "Available",
+    "In Consultation",
+    "On Leave",
+]
+
+
+# --- Doctor schedules ---
+
+class DoctorScheduleBase(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    name: str = Field(
+    day_of_week: int = Field(..., ge=0, le=6)
+
+    start_time: str = Field(
+        ...,
+        pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
+    )
+
+    end_time: str = Field(
+        ...,
+        pattern=r"^([01]\d|2[0-3]):[0-5]\d$",
+    )
+
+    notes: str = Field(default="", max_length=120)
+
+    @model_validator(mode="after")
+    def validate_time_range(self) -> Self:
+
+        if self.start_time >= self.end_time:
+
+            raise ValueError(
+                "End time must be after start time."
+            )
+
+        return self
+
+
+class DoctorScheduleOut(DoctorScheduleBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+def validate_schedule_slots(
+    schedules: list[DoctorScheduleBase],
+) -> list[DoctorScheduleBase]:
+
+    sorted_slots = sorted(
+        schedules,
+        key=lambda s: (s.day_of_week, s.start_time),
+    )
+
+    for previous, current in zip(
+        sorted_slots,
+        sorted_slots[1:],
+    ):
+
+        if (
+            previous.day_of_week == current.day_of_week
+            and current.start_time < previous.end_time
+        ):
+
+            raise ValueError(
+                "Doctor schedules cannot overlap on the same day."
+            )
+
+    return schedules
+
+
+# --- Doctors ---
+
+class DoctorCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    full_name: str = Field(
         ...,
         min_length=2,
-        max_length=120,
+        max_length=160,
     )
-class LoginRequest(BaseModel):
 
-    password: str = Field(
+    specialization: str = Field(
         ...,
-        min_length=1,
-        max_length=200,
+        min_length=2,
+        max_length=160,
+    )
+
+    qualification: str = Field(
+        default="",
+        max_length=160,
+    )
+
+    registration_no: str = Field(
+        default="",
+        max_length=80,
+    )
+
+    phone: str = Field(
+        default="",
+        max_length=40,
+    )
+
+    consultation_fee: Decimal | None = Field(
+        default=None,
+        ge=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+
+    department_id: int = Field(..., ge=1)
+
+    status: DoctorStatus = "Available"
+
+    is_active: bool = True
+
+    schedules: list[DoctorScheduleBase] = Field(
+        default_factory=list,
+    )
+
+    @field_validator("schedules")
+    @classmethod
+    def validate_schedules(
+        cls,
+        value: list[DoctorScheduleBase],
+    ) -> list[DoctorScheduleBase]:
+
+        return validate_schedule_slots(value)
+
+
+class DoctorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    specialization: str
+    qualification: str
+    registration_no: str
+    phone: str
+    consultation_fee: Decimal | None
+    department_id: int
+    department_name: str = ""
+    status: str
+    is_active: bool
+
+    schedules: list[DoctorScheduleOut] = Field(
+        default_factory=list,
     )
 
 
