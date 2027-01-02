@@ -13,6 +13,7 @@ import { LandingPage } from './pages/LandingPage';
 import { StaffLoginPage } from './pages/StaffLoginPages';
 import { StaffHomePage } from './pages/StaffHomePage';
 import { DoctorsPage } from './pages/DoctorsPage';
+import { WardsPage } from './pages/WardsPage';
 
 type SessionState =
   | { status: 'checking' }
@@ -196,6 +197,11 @@ export default function App() {
         <Route
           path="doctors"
           element={<DoctorsPage />}
+        />
+
+        <Route
+          path="wards"
+          element={<WardsPage />}
         />
 
       </Route>
