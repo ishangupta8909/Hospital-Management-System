@@ -9,6 +9,8 @@ import type {
   DoctorStatus,
   Ward,
   WardCreate,
+  PublicAdmissionReceipt,
+  PublicMetadata,
 } from "../types";
 
 export class ApiError extends Error {
@@ -131,13 +133,21 @@ export const api = {
     }),
 
   getBeds: (onlyAvailable = false) =>
-    request<Bed[]>(
-      `/api/beds${onlyAvailable ? "?only_available=true" : ""}`,
-    ),
+    request<Bed[]>(`/api/beds${onlyAvailable ? "?only_available=true" : ""}`),
 
   createBed: (payload: BedCreate) =>
     request<Bed>("/api/beds", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+
+  // Public patient admission
+
+  getPublicMetadata: () => request<PublicMetadata>("/api/public/metadata"),
+
+  submitPublicAdmission: (formData: FormData) =>
+    request<PublicAdmissionReceipt>("/api/public/admissions", {
+      method: "POST",
+      body: formData,
     }),
 };

@@ -4,30 +4,23 @@ export interface AuthStatus {
   clinic_name: string;
 }
 
-
 export const DAY_LABELS = [
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-  'Sun',
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
 ] as const;
 
-
-export type DoctorStatus =
-  | 'Available'
-  | 'In Consultation'
-  | 'On Leave';
-
+export type DoctorStatus = "Available" | "In Consultation" | "On Leave";
 
 export interface Department {
   id: number;
   name: string;
   is_active: boolean;
 }
-
 
 export interface DoctorSchedule {
   id?: number;
@@ -36,7 +29,6 @@ export interface DoctorSchedule {
   end_time: string;
   notes: string;
 }
-
 
 export interface Doctor {
   id: number;
@@ -53,7 +45,6 @@ export interface Doctor {
   schedules: DoctorSchedule[];
 }
 
-
 export interface DoctorCreate {
   full_name: string;
   specialization: string;
@@ -67,13 +58,50 @@ export interface DoctorCreate {
   schedules: DoctorSchedule[];
 }
 
-
 export type DoctorUpdate = Partial<DoctorCreate>;
 
-export type BedStatus =
-  | 'Available'
-  | 'Occupied';
+export interface PublicDoctor {
+  id: number;
+  full_name: string;
+  specialization: string;
+  qualification: string;
+  department_id: number;
+  department_name: string;
+  status: DoctorStatus;
+  consultation_fee: string | number | null;
+  schedules: DoctorSchedule[];
+}
 
+export interface PublicWard {
+  id: number;
+  name: string;
+  ward_type: string;
+  floor: string;
+  daily_rate: string | number | null;
+  available_beds: number;
+}
+
+export interface PublicMetadata {
+  clinic_name: string;
+  clinic_address: string;
+  clinic_phone: string;
+  clinic_email: string;
+  consent_text: string;
+  consent_version: string;
+  doctors: PublicDoctor[];
+  wards: PublicWard[];
+}
+
+export interface PublicAdmissionReceipt {
+  admission_no: string;
+  uhid: string;
+  patient_name: string;
+  status: string;
+  submitted_at: string;
+  message: string;
+}
+
+export type BedStatus = "Available" | "Occupied";
 
 export interface Bed {
   id: number;
@@ -87,7 +115,6 @@ export interface Bed {
   current_patient_name: string | null;
 }
 
-
 export interface Ward {
   id: number;
   name: string;
@@ -98,14 +125,12 @@ export interface Ward {
   beds: Bed[];
 }
 
-
 export interface WardCreate {
   name: string;
   ward_type: string;
   floor: string;
   daily_rate: number | null;
 }
-
 
 export interface BedCreate {
   ward_id: number;
