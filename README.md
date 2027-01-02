@@ -232,3 +232,35 @@ can have movements recorded.
 Temporary departures do not release assigned beds.
 The admission remains active until staff complete
 the discharge workflow.
+
+## Hospital Dashboard
+
+The authenticated staff dashboard provides an
+operational overview of hospital resources,
+patient admissions and movement activity.
+
+### Features
+
+- Registered patient statistics
+- Pending and active admission counts
+- Doctor availability
+- Hospital bed occupancy metrics
+- Temporary patient departure tracking
+- Pending admission queue
+- Recent patient activity
+- Manual dashboard refresh
+
+### API Endpoint
+
+GET /api/dashboard/summary
+
+The dashboard aggregates data from existing hospital
+database tables using SQLAlchemy queries.
+
+Today's registration counts use UTC day boundaries.
+
+Temporary patient departures do not reduce active
+admission or occupied bed counts.
+
+Discharge analytics will be introduced separately
+when discharge management is implemented.
