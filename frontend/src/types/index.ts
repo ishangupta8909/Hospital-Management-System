@@ -164,6 +164,19 @@ export interface Patient {
 }
 
 
+export type PatientPresence =
+  | 'In Ward'
+  | 'Temporarily Out';
+
+export type MovementAction =
+  | 'Temp Out'
+  | 'Returned';
+
+export interface CreateMovementRequest {
+  event_type: MovementAction;
+  notes: string;
+}
+
 export interface Movement {
   id: number;
   admission_id: number;
@@ -202,6 +215,7 @@ export interface AdmissionDetail {
   id: number;
   admission_no: string;
   status: AdmissionStatus;
+  presence_status: PatientPresence | null;
 
   patient: Patient;
 

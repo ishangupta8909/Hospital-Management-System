@@ -10,6 +10,7 @@ import type {
   DoctorCreate,
   DoctorUpdate,
   DoctorStatus,
+  MovementAction,
   Ward,
   WardCreate,
   PublicAdmissionReceipt,
@@ -188,6 +189,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ reason }),
     }),
+
+  // Patient movement management
+
+  addMovement: (
+    id: number,
+    event_type: MovementAction,
+    notes: string,
+  ) =>
+    request<AdmissionDetail>(
+      `/api/admissions/${id}/movements`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          event_type,
+          notes,
+        }),
+      },
+    ),
 };
 
 export function formatDateTime(
