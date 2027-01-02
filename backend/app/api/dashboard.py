@@ -13,14 +13,20 @@ from app.core.database import get_db
 from app.models.models import (
     Admission,
     Bed,
+    Department,
     Doctor,
     Patient,
     PatientMovement,
     Ward,
 )
 
-from app.schemas.schemas import DashboardMetricsOut
-
+from app.schemas.schemas import (
+    DashboardDoctorOut,
+    DashboardMetricsOut,
+    DashboardMovementOut,
+    DashboardPendingAdmissionOut,
+    DashboardSummaryOut,
+)
 
 router = APIRouter(
     prefix="/api/dashboard",
@@ -30,7 +36,7 @@ router = APIRouter(
 
 @router.get(
     "/summary",
-    response_model=DashboardMetricsOut,
+    response_model=DashboardSummaryOut,
 )
 def get_dashboard_summary(
     response: Response,
@@ -39,8 +45,19 @@ def get_dashboard_summary(
 
     response.headers["Cache-Control"] = "no-store"
 
-    return _get_dashboard_metrics(db)
+    metrics = _get_dashboard_metrics(db)
 
+    return DashboardSummaryOut(
+
+        **metrics.model_dump(),
+
+        pending_preview=_get_pending_preview(db),
+
+        available_doctors=_get_available_doctors(db),
+
+        recent_movements=_get_recent_movements(db),
+
+    )
 
 def _get_dashboard_metrics(
     db: Session,
@@ -326,3 +343,236 @@ def _get_admission_counts(
         int(temporarily_out),
         int(today),
     )
+
+
+def _get_pending_preview(
+    db: Session,
+) -> list[DashboardPendingAdmissionOut]:
+
+    rows = db.execute(
+
+        select(
+
+            Admission.id,
+
+            Admission.admission_no,
+
+            Patient.full_name.label("patient_name"),
+
+            Admission.submitted_at,
+
+        )
+
+        .join(
+            Patient,
+            Patient.id == Admission.patient_id,
+        )
+
+        .where(
+            Admission.status == "Pending"
+        )
+
+        .order_by(
+            Admission.submitted_at.asc(),
+            Admission.id.asc(),
+        )
+
+        .limit(8)
+
+    ).mappings().all()
+
+    return [
+
+        DashboardPendingAdmissionOut(**row)
+
+        for row in rows
+
+    ]
+
+
+def _get_available_doctors(
+    db: Session,
+) -> list[DashboardDoctorOut]:
+
+    rows = db.execute(
+
+        select(
+
+            Doctor.id,
+
+            Doctor.full_name,
+
+            Doctor.specialization,
+
+            Department.name.label(
+                "department_name"
+            ),
+
+            Doctor.status,
+
+        )
+
+        .join(
+            Department,
+            Department.id == Doctor.department_id,
+        )
+
+        .where(
+
+            Doctor.is_active == true(),
+
+            Doctor.status == "Available",
+
+        )
+
+        .order_by(
+            Doctor.full_name.asc(),
+            Doctor.id.asc(),
+        )
+
+        .limit(10)
+
+    ).mappings().all()
+
+    return [
+
+        DashboardDoctorOut(**row)
+
+        for row in rows
+
+    ]
+
+
+def _get_recent_movements(
+    db: Session,
+) -> list[DashboardMovementOut]:
+
+    rows = db.execute(
+
+        select(
+
+            PatientMovement.id,
+
+            PatientMovement.admission_id,
+
+            Admission.admission_no,
+
+            Patient.full_name.label(
+                "patient_name"
+            ),
+
+            PatientMovement.event_type,
+
+            PatientMovement.event_time,
+
+        )
+
+        .join(
+            Admission,
+            Admission.id == PatientMovement.admission_id,
+        )
+
+        .join(
+            Patient,
+            Patient.id == Admission.patient_id,
+        )
+
+        .where(
+
+            PatientMovement.event_type.in_([
+                "Check-In",
+                "Admitted",
+                "Temp Out",
+                "Returned",
+                "Rejected",
+            ])
+
+        )
+
+        .order_by(
+
+            PatientMovement.event_time.desc(),
+
+            PatientMovement.id.desc(),
+
+        )
+
+        .limit(10)
+
+    ).mappings().all()
+
+    return [
+
+        DashboardMovementOut(**row)
+
+        for row in rows
+
+    ]
+
+
+def _get_recent_movements(
+    db: Session,
+) -> list[DashboardMovementOut]:
+
+    rows = db.execute(
+
+        select(
+
+            PatientMovement.id,
+
+            PatientMovement.admission_id,
+
+            Admission.admission_no,
+
+            Patient.full_name.label(
+                "patient_name"
+            ),
+
+            PatientMovement.event_type,
+
+            PatientMovement.event_time,
+
+        )
+
+        .join(
+            Admission,
+            Admission.id == PatientMovement.admission_id,
+        )
+
+        .join(
+            Patient,
+            Patient.id == Admission.patient_id,
+        )
+
+        .where(
+
+            PatientMovement.event_type.in_([
+                "Check-In",
+                "Admitted",
+                "Temp Out",
+                "Returned",
+                "Rejected",
+            ])
+
+        )
+
+        .order_by(
+
+            PatientMovement.event_time.desc(),
+
+            PatientMovement.id.desc(),
+
+        )
+
+        .limit(10)
+
+    ).mappings().all()
+
+    return [
+
+        DashboardMovementOut(**row)
+
+        for row in rows
+
+    ]
+
