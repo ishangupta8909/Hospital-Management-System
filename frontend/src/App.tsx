@@ -7,8 +7,8 @@ import { AdmissionsPage } from "./pages/AdmissionsPage";
 import { AdmissionDetailPage } from "./pages/AdmissionDetailPage";
 import { LandingPage } from "./pages/LandingPage";
 import { StaffLoginPage } from "./pages/StaffLoginPages";
-import { StaffHomePage } from "./pages/StaffHomePage";
 import { DoctorsPage } from "./pages/DoctorsPage";
+import { DashboardPage } from './pages/DashboardPage';
 import { WardsPage } from "./pages/WardsPage";
 
 type SessionState =
@@ -144,15 +144,15 @@ export default function App() {
           )
         }
       >
-        <Route index element={<StaffHomePage />} />
-
-        <Route path="doctors" element={<DoctorsPage />} />
-
-        <Route path="wards" element={<WardsPage />} />
+        <Route index element={<DashboardPage />} />
 
         <Route path="admissions" element={<AdmissionsPage />} />
 
         <Route path="admissions/:id" element={<AdmissionDetailPage />} />
+
+        <Route path="doctors" element={<DoctorsPage />} />
+
+        <Route path="wards" element={<WardsPage />} />
       </Route>
 
       {/* Fallback route */}

@@ -19,7 +19,12 @@ import { api } from '../api/client';
 
 
 const NAV_ITEMS = [
-  { to: '/staff', label: 'Staff Home', icon: LayoutDashboard, end: true },
+  {
+    to: '/staff',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    end: true,
+  },
   { to: '/staff/doctors', label: 'Doctors & Schedules', icon: Stethoscope },
   { to: '/staff/wards', label: 'Wards & Beds', icon: BedDouble },
   {
