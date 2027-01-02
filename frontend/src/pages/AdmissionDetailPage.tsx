@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { api, formatDateTime } from "../api/client";
 import { Modal } from "../components/Modal";
 import { StatusBadge } from "../components/StatusBadge";
-import type { AdmissionDetail, Bed, Doctor } from "../types";
+import type { AdmissionDetail, Bed, Doctor, MovementAction } from "../types";
 
 export function AdmissionDetailPage() {
   const { id } = useParams();
@@ -35,6 +35,10 @@ export function AdmissionDetailPage() {
 
   const [rejectReason, setRejectReason] = useState("");
 
+  // Patient movement form
+
+  const [movementNotes, setMovementNotes] = useState("");
+
   useEffect(() => {
     let cancelled = false;
 
@@ -48,6 +52,7 @@ export function AdmissionDetailPage() {
     setApproveNotes("");
     setShowReject(false);
     setRejectReason("");
+    setMovementNotes("");
 
     const loadAdmission = async () => {
       if (!Number.isInteger(admissionId) || admissionId <= 0) {
@@ -170,6 +175,52 @@ export function AdmissionDetailPage() {
       setActionError(
         err instanceof Error ? err.message : "Failed to reject admission.",
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddMovement = async (e: FormEvent) => {
+    e.preventDefault();
+
+    if (busy || !adm || adm.status !== "Admitted" || !adm.presence_status) {
+      return;
+    }
+
+    const eventType: MovementAction =
+      adm.presence_status === "Temporarily Out" ? "Returned" : "Temp Out";
+
+    setActionError("");
+    setBusy(true);
+
+    try {
+      const updated = await api.addMovement(
+        admissionId,
+        eventType,
+        movementNotes.trim(),
+      );
+
+      setAdm(updated);
+      setMovementNotes("");
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Could not record patient movement.",
+      );
+
+      // Refresh in case another staff member already recorded a movement.
+      try {
+        const latest = await api.getAdmission(admissionId);
+
+        if (latest.presence_status !== adm.presence_status) {
+          setMovementNotes("");
+        }
+
+        setAdm(latest);
+      } catch {
+        // Retain the original error message.
+      }
     } finally {
       setBusy(false);
     }
@@ -446,6 +497,54 @@ export function AdmissionDetailPage() {
             <h2 className="text-sm font-bold text-slate-900">
               Admission Activity
             </h2>
+
+            {adm.status === "Admitted" && adm.presence_status && (
+              <div className="mt-4 space-y-4 border-b border-slate-100 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-600">
+                    Patient Presence
+                  </span>
+                  <StatusBadge status={adm.presence_status} />
+                </div>
+
+                <p className="text-xs text-slate-500">
+                  The assigned bed remains reserved during temporary departures.
+                </p>
+
+                <form onSubmit={handleAddMovement} className="space-y-3">
+                  <div>
+                    <label htmlFor="movement-notes" className="field-label">
+                      Movement Notes (Optional)
+                    </label>
+                    <textarea
+                      id="movement-notes"
+                      rows={3}
+                      maxLength={1000}
+                      className="field-input"
+                      value={movementNotes}
+                      onChange={(e) => setMovementNotes(e.target.value)}
+                      placeholder="Reason for temporary departure or return"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className={
+                      adm.presence_status === "Temporarily Out"
+                        ? "btn-primary w-full text-xs"
+                        : "btn-secondary w-full text-xs"
+                    }
+                  >
+                    {busy
+                      ? "Recording..."
+                      : adm.presence_status === "Temporarily Out"
+                        ? "Record Return"
+                        : "Record Temp Out"}
+                  </button>
+                </form>
+              </div>
+            )}
 
             <ol className="mt-4 space-y-3">
               {adm.movements.map((movement) => (
