@@ -12,7 +12,7 @@ import { Layout } from './components/Layout';
 import { LandingPage } from './pages/LandingPage';
 import { StaffLoginPage } from './pages/StaffLoginPages';
 import { StaffHomePage } from './pages/StaffHomePage';
-
+import { DoctorsPage } from './pages/DoctorsPage';
 
 type SessionState =
   | { status: 'checking' }
@@ -191,6 +191,11 @@ export default function App() {
         <Route
           index
           element={<StaffHomePage />}
+        />
+
+        <Route
+          path="doctors"
+          element={<DoctorsPage />}
         />
 
       </Route>
