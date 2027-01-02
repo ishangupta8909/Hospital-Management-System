@@ -10,7 +10,7 @@ import { ApiError, api } from './api/client';
 import { Layout } from './components/Layout';
 
 import { LandingPage } from './pages/LandingPage';
-import { StaffLoginPage } from './pages/StaffLoginPage';
+import { StaffLoginPage } from './pages/StaffLoginPages';
 import { StaffHomePage } from './pages/StaffHomePage';
 
 
